@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SnapBox Photobooth</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{min-height:100vh;background:linear-gradient(135deg,#ffd6e7,#d8e8ff);padding:20px;color:#333}
+.app{max-width:1100px;margin:auto;background:#fff;border-radius:28px;padding:24px;box-shadow:0 18px 50px #0002}
+h1{text-align:center;color:#ff5795;font-size:38px}.sub{text-align:center;color:#777;margin:8px 0 24px}
+.main{display:grid;grid-template-columns:1fr 340px;gap:22px}
+.camera{position:relative;background:#111;border-radius:22px;overflow:hidden;aspect-ratio:4/3}
+video{width:100%;height:100%;object-fit:cover;display:block}
+.msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;background:#0008;padding:25px}
+.count{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#fff;font-size:110px;font-weight:bold;background:#0003;text-shadow:0 4px 20px #000}
+.controls{display:flex;flex-direction:column;gap:14px}.box{background:#f7f7f7;border-radius:17px;padding:15px}
+button,.download{border:0;border-radius:12px;padding:12px;cursor:pointer;font-weight:bold;font-size:15px}
+button:disabled{opacity:.5;cursor:not-allowed}.start{width:100%;background:#45c98b;color:#fff}.capture{width:100%;background:#ff5795;color:#fff;font-size:19px;padding:15px}.flip{width:100%;background:#718cff;color:#fff}
+.frames{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:330px;overflow:auto}
+.frame{height:62px;border:3px solid transparent;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:23px;cursor:pointer}
+.frame.active{border-color:#ff5795;box-shadow:0 0 0 2px #ffb4cf}
+.pink{background:#ffd1e2}.blue{background:#cfe5ff}.yellow{background:#fff0a8}.green{background:#c9f5dc}
+.polka{background-color:#ffd6e7;background-image:radial-gradient(#ff5795 3px,transparent 3px);background-size:14px 14px}
+.stars{background:#202040;color:#fff}.hearts{background:#ffd9e8}.flowers{background:#fff2b8}
+.checker{background:conic-gradient(#222 25%,#fff 0 50%,#222 0 75%,#fff 0) 0 0/20px 20px}
+.rainbow{background:linear-gradient(90deg,#ff6b6b,#ffd93d,#6bff95,#6bc5ff,#b66cff)}
+.retro{background:repeating-linear-gradient(45deg,#ff8a65 0 10px,#ffd180 10px 20px,#ba68c8 20px 30px)}
+.cloud{background:#ccecff}.daisy{background:#fff9d6}.lavender{background:#dfd0ff}
+.ocean{background:repeating-linear-gradient(0deg,#70d6ff 0 10px,#48cae4 10px 20px)}
+.news{background:#eee}.candy{background:repeating-linear-gradient(45deg,#ff9ec4 0 10px,#fff 10px 20px)}
+.space{background:#11152e;color:#fff}.cherry{background:#ffe0e8}.emoji{background:#fff3a8}
+.result{display:none;text-align:center;margin-top:28px}.result h2{color:#ff5795;margin-bottom:15px}
+#resultImage{width:100%;max-width:350px;border-radius:15px;box-shadow:0 10px 30px #0003}
+.actions{display:flex;justify-content:center;gap:10px;margin-top:15px;flex-wrap:wrap}
+.download{background:#45c98b;color:#fff;text-decoration:none}.retake{background:#718cff;color:#fff}
+.status{text-align:center;font-size:13px;color:#666;margin-top:10px}
+canvas{display:none}
+@media(max-width:800px){.main{grid-template-columns:1fr}.frames{grid-template-columns:repeat(5,1fr)}}
+@media(max-width:500px){body{padding:8px}.app{padding:14px}h1{font-size:29px}.frames{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+<h1>📸 SnapBox</h1>
+<p class="sub">Your cute little photobooth ✨</p>
+
+<div class="main">
+<div class="camera">
+<video id="video" autoplay muted playsinline></video>
+<div class="msg" id="msg">
+<div><div style="font-size:48px">📷</div><h2>Kamera belum aktif</h2><p style="margin-top:8px">Klik Start Camera untuk mulai.</p></div>
+</div>
+<div class="count" id="count">3</div>
+</div>
+
+<div class="controls">
+<div class="box">
+<button class="start" id="startBtn">📷 START CAMERA</button><br><br>
+<button class="capture" id="captureBtn" disabled>📸 TAKE 4 PHOTOS</button><br><br>
+<button class="flip" id="flipBtn" disabled>🔄 FLIP CAMERA</button>
+<p class="status" id="status">Kamera belum dimulai.</p>
+</div>
+
+<div class="box">
+<h3 style="margin-bottom:12px">🎨 Pilih Frame</h3>
+<div class="frames" id="frames">
+<div class="frame pink active" data-frame="pink">💗</div>
+<div class="frame blue" data-frame="blue">💙</div>
+<div class="frame yellow" data-frame="yellow">💛</div>
+<div class="frame green" data-frame="green">💚</div>
+<div class="frame polka" data-frame="polka">🔴</div>
+<div class="frame stars" data-frame="stars">⭐</div>
+<div class="frame hearts" data-frame="hearts">💕</div>
+<div class="frame flowers" data-frame="flowers">🌸</div>
+<div class="frame checker" data-frame="checker">🏁</div>
+<div class="frame rainbow" data-frame="rainbow">🌈</div>
+<div class="frame retro" data-frame="retro">🪩</div>
+<div class="frame cloud" data-frame="cloud">☁️</div>
+<div class="frame daisy" data-frame="daisy">🌼</div>
+<div class="frame lavender" data-frame="lavender">💜</div>
+<div class="frame ocean" data-frame="ocean">🌊</div>
+<div class="frame news" data-frame="news">📰</div>
+<div class="frame candy" data-frame="candy">🍬</div>
+<div class="frame space" data-frame="space">🚀</div>
+<div class="frame cherry" data-frame="cherry">🍒</div>
+<div class="frame emoji" data-frame="emoji">😊</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="result" id="result">
+<h2>✨ YOUR PHOTO STRIP ✨</h2>
+<img id="resultImage" alt="Hasil photobooth">
+<div class="actions">
+<a class="download" id="download" download="snapbox-photobooth.png">💾 DOWNLOAD</a>
+<button class="retake" id="retake">🔄 RETAKE</button>
+</div>
+</div>
+<canvas id="canvas"></canvas>
+</div>
+
+<script>
+const video=document.getElementById('video');
+const msg=document.getElementById('msg');
+const count=document.getElementById('count');
+const startBtn=document.getElementById('startBtn');
+const captureBtn=document.getElementById('captureBtn');
+const flipBtn=document.getElementById('flipBtn');
+const statusEl=document.getElementById('status');
+const canvas=document.getElementById('canvas');
+const result=document.getElementById('result');
+const resultImage=document.getElementById('resultImage');
+const download=document.getElementById('download');
+
+let stream=null, facing='user', mirrored=true, selectedFrame='pink', busy=false;
+
+function setStatus(t){statusEl.textContent=t}
+function stopStream(){
+ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+}
+function errorText(e){
+ if(e.name==='NotAllowedError') return 'Izin kamera ditolak. Klik ikon 🔒 di alamat browser → Camera → Allow, lalu coba lagi.';
+ if(e.name==='NotFoundError') return 'Kamera tidak ditemukan.';
+ if(e.name==='NotReadableError') return 'Kamera sedang dipakai aplikasi lain. Tutup Meet/Zoom/aplikasi kamera.';
+ if(e.name==='SecurityError') return 'Akses kamera diblokir oleh browser.';
+ return 'Kamera gagal dibuka: '+e.name;
+}
+async function startCamera(){
+ if(!navigator.mediaDevices?.getUserMedia){
+   setStatus('Browser tidak mendukung kamera.');
+   return;
+ }
+ if(location.protocol!=='https:' && location.hostname!=='localhost' && location.hostname!=='127.0.0.1'){
+   setStatus('Gunakan HTTPS atau localhost agar kamera bisa aktif.');
+   msg.innerHTML='<div><div style="font-size:45px">🔒</div><h2>Website belum aman</h2><p style="margin-top:8px">Jalankan dengan Live Server / localhost atau HTTPS.</p></div>';
+   return;
+ }
+ stopStream();
+ try{
+   setStatus('Meminta izin kamera...');
+   stream=await navigator.mediaDevices.getUserMedia({
+     video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:720}},
+     audio:false
+   });
+   video.srcObject=stream;
+   await video.play();
+   msg.style.display='none';
+   captureBtn.disabled=false;
+   flipBtn.disabled=false;
+   startBtn.textContent='✅ CAMERA ACTIVE';
+   video.style.transform=mirrored?'scaleX(-1)':'scaleX(1)';
+   setStatus('Kamera aktif ✓');
+ }catch(e){
+   console.error(e);
+   setStatus(errorText(e));
+   msg.style.display='flex';
+   msg.innerHTML='<div><div style="font-size:45px">❌</div><h2>Kamera gagal aktif</h2><p style="margin-top:8px">'+errorText(e)+'</p></div>';
+ }
+}
+async function flipCamera(){
+ if(!stream)return;
+ facing=facing==='user'?'environment':'user';
+ mirrored=facing==='user';
+ await startCamera();
+}
+function timer(){
+ return new Promise(resolve=>{
+   let n=3;
+   count.style.display='flex';count.textContent=n;
+   const x=setInterval(()=>{
+     n--;
+     if(n<=0){clearInterval(x);count.style.display='none';resolve()}
+     else count.textContent=n;
+   },1000);
+ });
+}
+function capture(){
+ const w=video.videoWidth,h=video.videoHeight;
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ const x=c.getContext('2d');
+ if(mirrored){x.translate(w,0);x.scale(-1,1)}
+ x.drawImage(video,0,0,w,h);
+ return c;
+}
+async function takePhotos(){
+ if(!stream||!video.videoWidth){setStatus('Kamera belum siap.');return}
+ if(busy)return;
+ busy=true;captureBtn.disabled=true;flipBtn.disabled=true;setStatus('Bersiap...');
+ const photos=[];
+ for(let i=0;i<4;i++){
+   setStatus(`Foto ${i+1} dari 4...`);
+   await timer();
+   photos.push(capture());
+   await new Promise(r=>setTimeout(r,900));
+ }
+ createStrip(photos);
+ captureBtn.disabled=false;flipBtn.disabled=false;busy=false;setStatus('Selesai! Foto kamu sudah jadi ✨');
+}
+function bg(ctx,w,h){
+ let fill;
+ if(selectedFrame==='pink')fill='#ffd1e2';
+ else if(selectedFrame==='blue')fill='#cfe5ff';
+ else if(selectedFrame==='yellow')fill='#fff0a8';
+ else if(selectedFrame==='green')fill='#c9f5dc';
+ else if(selectedFrame==='polka')fill='#ffd6e7';
+ else if(selectedFrame==='stars')fill='#202040';
+ else if(selectedFrame==='hearts')fill='#ffd9e8';
+ else if(selectedFrame==='flowers')fill='#fff2b8';
+ else if(selectedFrame==='checker')fill='#fff';
+ else if(selectedFrame==='rainbow'){
+   fill=ctx.createLinearGradient(0,0,w,0);
+   fill.addColorStop(0,'#ff6b6b');fill.addColorStop(.2,'#ffd93d');fill.addColorStop(.4,'#6bff95');fill.addColorStop(.6,'#6bc5ff');fill.addColorStop(.8,'#b66cff');fill.addColorStop(1,'#ff70a6');
+ } else if(selectedFrame==='retro')fill='#ff9f68';
+ else if(selectedFrame==='cloud')fill='#ccecff';
+ else if(selectedFrame==='daisy')fill='#fff9d6';
+ else if(selectedFrame==='lavender')fill='#dfd0ff';
+ else if(selectedFrame==='ocean')fill='#70d6ff';
+ else if(selectedFrame==='news')fill='#eee';
+ else if(selectedFrame==='candy')fill='#ffb0cb';
+ else if(selectedFrame==='space')fill='#11152e';
+ else if(selectedFrame==='cherry')fill='#ffe0e8';
+ else fill='#fff3a8';
+ ctx.fillStyle=fill;ctx.fillRect(0,0,w,h);
+}
+function dark(){return selectedFrame==='stars'||selectedFrame==='space'}
+function decorations(ctx,w,h){
+ ctx.textAlign='center';
+ let symbol=null, arr=null;
+ if(selectedFrame==='stars')symbol='★';
+ if(selectedFrame==='hearts'||selectedFrame==='cherry')symbol='♥';
+ if(selectedFrame==='flowers'||selectedFrame==='daisy')symbol='✿';
+ if(selectedFrame==='cloud')symbol='☁';
+ if(selectedFrame==='space')symbol='✦';
+ if(symbol){
+   ctx.font='30px Arial';
+   for(let i=0;i<24;i++)ctx.fillText(symbol,Math.random()*w,Math.random()*h);
+ }
+ if(selectedFrame==='emoji'){
+   arr=['😊','✨','💖','⭐','🌸','🥰'];
+   ctx.font='27px Arial';
+   for(let i=0;i<24;i++)ctx.fillText(arr[Math.floor(Math.random()*arr.length)],Math.random()*w,Math.random()*h);
+ }
+ if(selectedFrame==='polka'){
+   ctx.fillStyle='#ff5795';ctx.font='28px Arial';
+   for(let i=0;i<30;i++)ctx.fillText('●',Math.random()*w,Math.random()*h);
+ }
+ if(selectedFrame==='checker'){
+   const s=24;
+   for(let y=0;y<h;y+=s)for(let x=0;x<w;x+=s)
+     if(((x/s)+(y/s))%2===0){ctx.fillStyle='#222';ctx.fillRect(x,y,s,s)}
+ }
+}
+function createStrip(photos){
+ const pw=600,ph=450,pad=35,gap=20,header=90,footer=70;
+ canvas.width=pw+pad*2;canvas.height=header+pad*2+ph*4+gap*3+footer;
+ const ctx=canvas.getContext('2d');
+ bg(ctx,canvas.width,canvas.height);
+ ctx.textAlign='center';ctx.font='bold 38px Arial';ctx.fillStyle=dark()?'#fff':'#ff5795';
+ ctx.fillText('SNAPBOX ✨',canvas.width/2,60);
+ photos.forEach((p,i)=>ctx.drawImage(p,pad,header+pad+i*(ph+gap),pw,ph));
+ decorations(ctx,canvas.width,canvas.height);
+ ctx.font='bold 25px Arial';ctx.fillStyle=dark()?'#fff':'#ff5795';
+ ctx.fillText('memories worth keeping ♡',canvas.width/2,canvas.height-25);
+ const url=canvas.toDataURL('image/png');
+ resultImage.src=url;download.href=url;result.style.display='block';
+ result.scrollIntoView({behavior:'smooth'});
+}
+document.querySelectorAll('.frame').forEach(el=>{
+ el.addEventListener('click',()=>{
+   selectedFrame=el.dataset.frame;
+   document.querySelectorAll('.frame').forEach(x=>x.classList.remove('active'));
+   el.classList.add('active');
+ });
+});
+startBtn.addEventListener('click',startCamera);
+captureBtn.addEventListener('click',takePhotos);
+flipBtn.addEventListener('click',flipCamera);
+document.getElementById('retake').addEventListener('click',()=>{
+ result.style.display='none';window.scrollTo({top:0,behavior:'smooth'});
+});
+window.addEventListener('beforeunload',stopStream);
+</script>
+</body>
+</html>
